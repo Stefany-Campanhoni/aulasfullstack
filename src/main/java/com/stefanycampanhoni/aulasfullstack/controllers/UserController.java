@@ -1,26 +1,43 @@
 package com.stefanycampanhoni.aulasfullstack.controllers;
 
 import com.stefanycampanhoni.aulasfullstack.models.User;
+import com.stefanycampanhoni.aulasfullstack.repositories.UserRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
-@RequestMapping(path = "usuers/")
+@RequestMapping(path = "/users")
+@Tag(name = "Controller de Usuário", description = "Coleção de endpoints referente ao CRUD de usuário")
 public class UserController {
 
+    @Autowired
+    private UserRepository repository;
+
     @GetMapping(path = "/{id}")
-    public String findById(@PathVariable Long id) {
-        return "boo!";
+    @Operation(summary = "Pegar usuário por id", description = "Listará o usuário cadastrado com o ID especificado via URI")
+    public ResponseEntity<User> findById(@PathVariable Long id) {
+        return repository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping(path = "")
+    @Operation(summary = "Pegar todos os usuários", description = "Listará todos os usuários cadastrados no sistema")
     public ResponseEntity<?> findAll() {
-        User user1 = new User(1L, "Stef", "000.000.000-00", "senhasecreta123", "scampanhoni@gmail.com");
-        User user2 = new User(2L, "Carol", "000.000.000-00", "senhasecreta123", "carol@gmail.com");
-        List<User> userNames = List.of(user1, user2);
+        return ResponseEntity.ok(repository.findAll());
+    }
 
-        return ResponseEntity.ok(userNames);
+    @PostMapping
+    @Operation(summary = "Criar usuário", description = "Criará um usuário")
+    public ResponseEntity<?> create(@RequestBody User user) {
+        try {
+            var savedUser = repository.save(user);
+            return ResponseEntity.ok(savedUser);
+        } catch (Exception err) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 }
